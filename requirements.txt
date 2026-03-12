@@ -1,0 +1,11 @@
+Flask
+Flask-Cors
+requests
+PyJWT
+mysql-connector-python
+Pillow
+pyzbar
+werkzeug
+google-generativeai
+beautifulsoup4
+lxml

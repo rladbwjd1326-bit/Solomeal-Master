@@ -1,0 +1,184 @@
+/* Global Styles */
+@font-face {
+    font-family: 'Cafe24Ssurround-v2.0iso';
+    src: url('../Cafe24Ssurround-v2.0.ttf') format('truetype');
+    font-weight: normal;
+    font-style: normal;
+    font-display: swap;
+}
+
+body {
+    -webkit-font-smoothing: antialiased;
+    background-color: #F8FAFC;
+    /* bg-cool-gray */
+}
+
+/* Glassmorphism Utility */
+.glass {
+    background: rgba(255, 255, 255, 0.75);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.5);
+}
+
+.glass-dark {
+    background: rgba(15, 23, 42, 0.6);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Custom Scrollbar */
+.custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+    background-color: rgba(0, 0, 0, 0.1);
+    border-radius: 20px;
+}
+
+.custom-scrollbar:hover::-webkit-scrollbar-thumb {
+    background-color: rgba(0, 0, 0, 0.2);
+}
+
+/* Hide scrollbar for clean look in some areas */
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+
+/* Auth Section Background */
+#auth-section {
+    background-image: url('../honbab_master.png');
+    /* Keep texture/logo if available */
+    background-size: 140px auto;
+    background-repeat: no-repeat;
+    background-position: center 15%;
+    /* Blend mode to make it subtle */
+}
+
+/* Animations */
+.fade-in {
+    animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    opacity: 0;
+    transform: translateY(10px);
+}
+
+.fade-in-up {
+    animation: fadeInUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes fadeIn {
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Modal Styles Refined */
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(15, 23, 42, 0.2);
+    /* Darker, cooler overlay */
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.3s ease;
+}
+
+.modal.active {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.modal-content {
+    background-color: rgba(255, 255, 255, 0.95);
+    padding: 2rem;
+    border-radius: 1.5rem;
+    width: 90%;
+    max-width: 380px;
+    max-height: 85vh;
+    overflow-y: auto;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    transform: scale(0.95);
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.modal.active .modal-content {
+    transform: scale(1);
+}
+
+/* Input Styles Reset */
+input:focus,
+select:focus,
+textarea:focus {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+    /* Primary Green Ring */
+}
+
+/* Fluid Typography Utilities */
+.text-fluid-h1 {
+    font-size: clamp(1.5rem, 5vw, 2.25rem);
+    /* 24px - 36px */
+    line-height: 1.2;
+}
+
+.text-fluid-h2 {
+    font-size: clamp(1.25rem, 4vw, 1.875rem);
+    /* 20px - 30px */
+    line-height: 1.3;
+}
+
+.text-fluid-h3 {
+    font-size: clamp(1rem, 3.5vw, 1.5rem);
+    /* 16px - 24px */
+    line-height: 1.4;
+}
+
+.text-fluid-base {
+    font-size: clamp(0.875rem, 3vw, 1rem);
+    /* 14px - 16px */
+    line-height: 1.5;
+}
+
+.text-fluid-sm {
+    font-size: clamp(0.75rem, 2.5vw, 0.875rem);
+    /* 12px - 14px */
+    line-height: 1.5;
+}
+
+.text-fluid-xs {
+    font-size: clamp(0.65rem, 2vw, 0.75rem);
+    /* 10px - 12px */
+    line-height: 1.5;
+}

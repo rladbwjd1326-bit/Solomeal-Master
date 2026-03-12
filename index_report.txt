@@ -1,0 +1,33 @@
+=== Checking Indexes ===
+
+Table: plu_products
+  Key_name: PRIMARY, Column_name: PLU코드, Non_unique: 0
+
+Table: plu_expiry_info
+  Key_name: PRIMARY, Column_name: id, Non_unique: 0
+  Key_name: idx_plu_code, Column_name: PLU코드, Non_unique: 1
+
+Table: plu_recipes
+  Key_name: PRIMARY, Column_name: id, Non_unique: 0
+  Key_name: PLU코드, Column_name: PLU코드, Non_unique: 1
+  Key_name: fk_recipe_weather_tag_idx, Column_name: tag_id, Non_unique: 1
+
+Table: plu_users
+  Key_name: PRIMARY, Column_name: id, Non_unique: 0
+  Key_name: username, Column_name: username, Non_unique: 0
+
+Table: weather_tags
+  Key_name: PRIMARY, Column_name: tag_id, Non_unique: 0
+  Key_name: tag_name_UNIQUE, Column_name: tag_name, Non_unique: 0
+
+Table: user_favorites
+  Key_name: PRIMARY, Column_name: favorite_id, Non_unique: 0
+  Key_name: uk_user_recipe, Column_name: user_id, Non_unique: 0
+  Key_name: uk_user_recipe, Column_name: recipe_id, Non_unique: 0
+  Key_name: fk_favorite_recipe, Column_name: recipe_id, Non_unique: 1
+  Key_name: fk_favorite_user_id, Column_name: user_id, Non_unique: 1
+
+Table: recipe_reviews
+  Key_name: PRIMARY, Column_name: review_id, Non_unique: 0
+  Key_name: fk_review_recipe_id_idx, Column_name: recipe_id, Non_unique: 1
+  Key_name: fk_review_user_id_idx, Column_name: user_id, Non_unique: 1

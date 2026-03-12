@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+
+{% block title %}날씨 꿀조합 - SoloMeal Master{% endblock %}
+
+{% block head %}
+<style>
+    /* Weather Recipes Horizontal Scroll */
+    .recipes-scroll-container {
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+    }
+
+    .recipes-scroll-container::-webkit-scrollbar {
+        display: none;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6 pb-24 fade-in">
+    <!-- Today's Weather Recipe (Main Card) -->
+    <section class="mt-2">
+        <div class="flex justify-between items-end mb-4 px-2">
+            <h3 class="text-fluid-base font-extrabold text-dark-text tracking-tight whitespace-nowrap"
+                id="weather-title">오늘의 날씨 맞춤
+            </h3>
+            <span class="text-fluid-xs font-bold bg-white/50 px-2 py-1 rounded-lg text-gray-500 backdrop-blur-sm"
+                id="weather-info">서울 로딩..</span>
+        </div>
+
+        <div id="weather-recipes-carousel"
+            class="flex overflow-x-auto snap-x snap-mandatory space-x-4 pb-4 recipes-scroll-container">
+            <!-- JS will populate carousel items here -->
+            <div
+                class="flex-none w-full glass bg-white/60 rounded-[2rem] p-8 text-center text-gray-400 flex flex-col items-center justify-center min-h-[200px]">
+                <i class="fas fa-spinner fa-spin text-2xl mb-2 text-primary-green"></i>
+                <span class="text-fluid-sm font-medium">날씨 레시피를 찾고 있어요...</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Trending Recipes (List) -->
+    <section>
+        <h4 class="font-extrabold text-fluid-base text-dark-text mb-4 px-2 tracking-tight">🔥 이번 주 인기 레시피</h4>
+        <div id="trending-recipe-container" class="space-y-4 px-1">
+            <!-- JS will populate this -->
+            <p class="text-center text-gray-400 py-10 text-fluid-sm">인기 레시피를 불러오는 중입니다...</p>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/weather_recipes.js') }}"></script>
+{% endblock %}

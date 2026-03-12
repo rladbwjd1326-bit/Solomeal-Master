@@ -1,0 +1,550 @@
+{% extends 'base.html' %}
+
+{% block title %}레시피 공유 - SoloMeal Master{% endblock %}
+
+{% block head %}
+<style>
+    /* Egg Rating CSS */
+    .egg-rating-base {
+        position: relative;
+        width: 100px;
+        height: 20px;
+        background-image: url("{{ url_for('static', filename='egg_1.png') }}");
+        background-size: 20px 20px;
+        background-repeat: repeat-x;
+    }
+
+    .egg-rating-filled {
+        position: absolute;
+        top: 0;
+        left: 0;
+        height: 100%;
+        background-image: url("{{ url_for('static', filename='tomato_1.png') }}");
+        background-size: 20px 20px;
+        background-repeat: repeat-x;
+        background-position: 0 0;
+        overflow: hidden;
+    }
+
+    .page-content {
+        transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    .page-content.hidden {
+        display: none;
+        opacity: 0;
+        transform: translateY(10px);
+    }
+
+    .page-content:not(.hidden) {
+        display: block;
+        opacity: 1;
+        transform: translateY(0);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div id="page-recipe-board" class="page-content space-y-6 pb-28 fade-in px-2">
+    <h2 class="text-fluid-h2 font-bold text-dark-text mt-2 pl-2 tracking-tight">레시피 공유 게시판 🍳</h2>
+
+    <div class="flex items-center mb-4 space-x-3">
+        <div class="relative flex-grow">
+            <input type="text" id="recipe-board-search-input" placeholder="어떤 레시피를 찾으시나요?"
+                class="glass bg-white/60 border border-white/40 rounded-2xl pl-11 pr-4 py-3.5 w-full focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-green placeholder-gray-400 text-fluid-sm shadow-sm transition-all">
+            <i class="fas fa-search absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+        </div>
+        <button id="open-review-write"
+            class="bg-primary-green text-white px-5 py-3.5 rounded-2xl font-bold hover:bg-primary-green-darker transition duration-150 whitespace-nowrap shadow-lg shadow-primary-green/20 flex items-center text-fluid-sm">
+            <i class="fas fa-pen mr-2 text-xs"></i> 리뷰
+        </button>
+    </div>
+
+    <div class="glass bg-white/70 rounded-[1.5rem] shadow-glass overflow-hidden border border-white/50">
+        <table class="w-full text-left">
+            <thead
+                class="bg-gray-50/50 text-gray-500 font-bold text-fluid-xs uppercase tracking-wider backdrop-blur-sm border-b border-gray-100/50">
+                <tr>
+                    <th class="px-4 py-4 w-14 text-center">찜</th>
+                    <th class="px-4 py-4">레시피 정보</th>
+                    <th class="px-4 py-4 w-20 text-center">이미지</th>
+                </tr>
+            </thead>
+            <tbody id="recipe-table-body" class="divide-y divide-gray-50 text-gray-700">
+                <!-- JS Populated -->
+            </tbody>
+        </table>
+    </div>
+
+    <div id="pagination-controls" class="flex justify-center mt-6 mb-12"></div>
+</div>
+
+<div id="page-review-write" class="page-content hidden space-y-8 pb-24">
+    <div class="flex items-center justify-between border-b pb-3 mb-6">
+        <button id="back-to-board-button" class="text-gray-600 hover:text-gray-800 transition duration-150">
+            <i class="fas fa-arrow-left mr-1"></i> <span class="font-semibold text-fluid-base">돌아가기</span>
+        </button>
+        <h2 class="text-fluid-h3 font-bold text-gray-800 flex-grow text-right">리뷰 작성하기 📝</h2>
+    </div>
+
+    <div class="space-y-4">
+        <h3 class="text-fluid-base font-bold text-gray-800">리뷰할 메뉴 선택</h3>
+        <input type="text" id="recipe-search-input" placeholder="레시피 이름 검색 (예: 불닭)"
+            class="w-full p-3 border border-gray-300 rounded-lg bg-white focus:ring-primary-green focus:border-primary-green transition duration-150 text-fluid-sm">
+
+        <select id="recipe-selector"
+            class="w-full p-3 border border-gray-300 rounded-lg bg-white focus:ring-primary-green focus:border-primary-green transition duration-150 text-fluid-sm">
+            <option value="" disabled selected>--- 리뷰할 레시피를 선택하세요 ---</option>
+        </select>
+
+        <div id="selected-recipe-info"
+            class="bg-bg-soft-ivory p-4 rounded-xl shadow-inner border border-light-green/40 mt-3 hidden">
+            <div class="flex items-center space-x-4">
+                <div class="flex-shrink-0">
+                    <label class="text-yellow-400 text-2xl"><i class="fas fa-utensils"></i></label>
+                </div>
+                <span class="text-lg font-mono text-gray-500 flex-shrink-0" id="recipe-number">No. </span>
+                <span class="text-lg font-bold text-gray-800 flex-grow truncate" id="recipe-title"></span>
+                <img src="" alt="레시피 썸네일" id="recipe-image" class="w-16 h-16 object-cover rounded-lg flex-shrink-0">
+            </div>
+        </div>
+    </div>
+
+    <div class="space-y-4 mt-6">
+        <label for="review-text" class="block text-fluid-base font-semibold text-gray-800">나의 한줄평 작성</label>
+        <textarea id="review-text" rows="3"
+            class="w-full p-3 border border-gray-300 rounded-lg focus:ring-primary-green focus:border-primary-green transition duration-150 text-fluid-sm"
+            placeholder="솔직하고 담백한 한줄평을 남겨주세요!"></textarea>
+
+        <div class="flex items-center space-x-2">
+            <span class="font-semibold text-gray-700 text-fluid-sm">별점:</span>
+            <div class="flex space-x-1 text-2xl text-gray-300" id="rating-stars">
+                <span class="cursor-pointer hover:text-yellow-400 transition" data-value="1">&#9733;</span>
+                <span class="cursor-pointer hover:text-yellow-400 transition" data-value="2">&#9733;</span>
+                <span class="cursor-pointer hover:text-yellow-400 transition" data-value="3">&#9733;</span>
+                <span class="cursor-pointer hover:text-yellow-400 transition" data-value="4">&#9733;</span>
+                <span class="cursor-pointer hover:text-yellow-400 transition" data-value="5">&#9733;</span>
+            </div>
+        </div>
+
+        <button id="submit-review"
+            class="w-full bg-soft-orange text-white py-3 rounded-xl text-fluid-base font-bold hover:bg-soft-orange/90 transition duration-150 shadow-md">
+            리뷰 등록하기
+        </button>
+    </div>
+</div>
+
+<!-- Modal -->
+<div id="review-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg overflow-hidden transform scale-100">
+        <div class="p-5 border-b flex justify-between items-center bg-bg-soft-ivory">
+            <h3 id="modal-recipe-title" class="text-fluid-h3 font-bold text-gray-800 truncate">레시피 리뷰</h3>
+            <button id="close-modal-button" class="text-gray-500 hover:text-red-500 p-1">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div id="reviews-list-container" class="p-5 max-h-[70vh] overflow-y-auto space-y-4">
+            <p class="text-center text-gray-500 text-fluid-sm" id="modal-loading-status">리뷰를 불러오는 중입니다...</p>
+        </div>
+        <div class="p-4 border-t bg-gray-50 text-right">
+            <button
+                class="bg-primary-green text-white px-4 py-2 rounded-lg font-semibold hover:bg-primary-green/80 transition duration-150 text-fluid-sm"
+                id="modal-write-review-button">리뷰 작성하기</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const RECIPES_DATA = {};
+    let ALL_RECIPES_ARRAY = [];
+    let currentSelectedRating = 0;
+    let currentModalRecipeId = null;
+    const RECIPES_PER_PAGE = 10;
+    let currentPageNum = 1;
+    const paginationContainer = document.getElementById('pagination-controls');
+
+    function getEggStarRatingHTML(averageRating, reviewCount) {
+        const score = (typeof averageRating === 'number' && !isNaN(averageRating) && averageRating >= 0) ? averageRating : 0;
+        const ratingPercentage = Math.round((score / 5) * 1000) / 10;
+
+        let scoreText;
+        if (score > 0) {
+            scoreText = (reviewCount && reviewCount > 0)
+                ? `${score.toFixed(1)} <span class="text-gray-400">(${reviewCount})</span>`
+                : `${score.toFixed(1)}`;
+        } else {
+            scoreText = '평점 없음';
+        }
+
+        return `<div class="flex items-center mt-1">
+                    <div class="egg-rating-base">
+                        <div class="egg-rating-filled" style="width: ${ratingPercentage}%;"></div>
+                    </div>
+                    <span class="ml-2 text-fluid-xs font-bold text-soft-orange">${scoreText}</span>
+                </div>`;
+    }
+
+    function filterRecipeOptions(searchText) {
+        const recipeSelector = document.getElementById('recipe-selector');
+        const lowerSearchText = searchText ? searchText.toLowerCase().trim() : '';
+
+        recipeSelector.innerHTML = '';
+
+        const defaultOption = document.createElement('option');
+        defaultOption.value = "";
+        defaultOption.disabled = true;
+        defaultOption.selected = true;
+        defaultOption.textContent = "--- 리뷰할 레시피를 선택하세요 ---";
+        recipeSelector.appendChild(defaultOption);
+
+        ALL_RECIPES_ARRAY.forEach(recipe => {
+            const title = (recipe.recipe_title || '').toString();
+            const recipeTitle = title.toLowerCase();
+
+            if (lowerSearchText === '' || recipeTitle.includes(lowerSearchText)) {
+                const option = document.createElement('option');
+                option.value = recipe.id;
+                option.textContent = title;
+                recipeSelector.appendChild(option);
+            }
+        });
+        document.getElementById('selected-recipe-info').classList.add('hidden');
+    }
+
+    function switchPage(pageId) {
+        document.querySelectorAll('.page-content').forEach(page => {
+            page.classList.add('hidden');
+        });
+        const targetPage = document.getElementById(pageId);
+        if (targetPage) {
+            targetPage.classList.remove('hidden');
+        }
+    }
+
+    function renderRecipeRow(recipe) {
+        const safeTitle = recipe.recipe_title ? recipe.recipe_title.replace(/"/g, '&quot;') : '';
+        let avgRating = recipe.avg_rating || 0;
+        const count = recipe.review_count || 0;
+        const ratingHtml = getEggStarRatingHTML(avgRating, count);
+
+        return `
+            <tr class="hover:bg-gray-50 cursor-pointer recipe-row transition" 
+                data-recipe-id="${recipe.id}" 
+                data-recipe-title="${safeTitle}">
+                
+                <td class="px-2 py-3 w-12 text-center align-middle favorite-toggle-cell"> 
+                    <label class="cursor-pointer text-xl favorite-star-label ${recipe.is_favorited ? 'text-yellow-400' : 'text-gray-300'} transition hover:scale-110 block" data-recipe-id="${recipe.id}">
+                        ${recipe.is_favorited ? '★' : '☆'}
+                    </label>
+                </td>
+
+                <td class="px-2 py-3 font-semibold align-top">
+                    <div class="mb-1 text-fluid-sm font-extrabold text-dark-text leading-snug line-clamp-2">${recipe.recipe_title}</div>
+                    <div class="mt-1 text-fluid-xs">${ratingHtml}</div>
+                </td>
+                
+                <td class="px-2 py-3 w-20 text-center align-middle">
+                    <img src="${recipe.recipe_image_url || 'https://placehold.co/100x100/eeeeee/333?text=No+Image'}" class="w-14 h-14 object-cover rounded-lg mx-auto shadow-sm" onerror="this.onerror=null;this.src='https://placehold.co/100x100/eeeeee/333?text=No+Image';">
+                </td>
+            </tr>
+        `;
+    }
+
+    function renderTable(page) {
+        const tableBody = document.getElementById('recipe-table-body');
+        if (!tableBody) return;
+        tableBody.innerHTML = '';
+
+        const start = (page - 1) * RECIPES_PER_PAGE;
+        const end = start + RECIPES_PER_PAGE;
+        const recipesToRender = ALL_RECIPES_ARRAY.slice(start, end);
+
+        if (recipesToRender.length === 0 && ALL_RECIPES_ARRAY.length === 0) {
+            tableBody.innerHTML = `<tr><td colspan="3" class="p-4 text-center text-gray-500">검색 결과 또는 레시피가 없습니다.</td></tr>`;
+            renderPagination(0, 1);
+            return;
+        }
+
+        let tableHtml = '';
+        recipesToRender.forEach(recipe => tableHtml += renderRecipeRow(recipe));
+        tableBody.innerHTML = tableHtml;
+        renderPagination(ALL_RECIPES_ARRAY.length, page);
+    }
+
+    function renderPagination(totalCount, currentPage) {
+        if (!paginationContainer) return;
+        paginationContainer.innerHTML = '';
+        const totalPages = Math.ceil(totalCount / RECIPES_PER_PAGE);
+        if (totalPages <= 1) return;
+
+        let prevButton = createPageButton('이전', currentPage > 1 ? currentPage - 1 : 1, currentPage === 1, totalPages);
+        paginationContainer.appendChild(prevButton);
+
+        const maxPageButtons = 5;
+        let startPage = Math.max(1, currentPage - Math.floor(maxPageButtons / 2));
+        let endPage = Math.min(totalPages, startPage + maxPageButtons - 1);
+
+        if (endPage - startPage < maxPageButtons - 1) {
+            startPage = Math.max(1, endPage - maxPageButtons + 1);
+        }
+        startPage = Math.max(1, startPage);
+
+        for (let i = startPage; i <= endPage; i++) {
+            paginationContainer.appendChild(createPageButton(i, i, i === currentPage, totalPages));
+        }
+
+        paginationContainer.appendChild(createPageButton('다음', currentPage < totalPages ? currentPage + 1 : totalPages, currentPage === totalPages, totalPages));
+    }
+
+    function createPageButton(text, pageNum, isActive, totalPages) {
+        const button = document.createElement('button');
+        button.textContent = text;
+        button.className = `px-3 py-1 mx-1 rounded-lg font-bold transition duration-150 text-base`;
+        if ((text === '이전' && pageNum === 1) || (text === '다음' && pageNum === totalPages) || isActive) {
+            button.classList.add('pointer-events-none');
+        }
+        if (isActive) {
+            button.classList.add('bg-primary-green', 'text-white');
+        } else {
+            button.classList.add('bg-gray-200', 'text-gray-700', 'hover:bg-gray-300');
+            button.addEventListener('click', () => {
+                currentPageNum = pageNum;
+                renderTable(currentPageNum);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+        }
+        return button;
+    }
+
+    const showReviews = async (recipeId, recipeTitle) => {
+        const modal = document.getElementById('review-modal');
+        const modalTitle = document.getElementById('modal-recipe-title');
+        const reviewsContainer = document.getElementById('reviews-list-container');
+        const token = sessionStorage.getItem('userToken');
+
+        modalTitle.textContent = `${recipeTitle} 리뷰`;
+        reviewsContainer.innerHTML = '<p class="text-center text-gray-500">리뷰를 불러오는 중입니다...</p>';
+        modal.classList.remove('hidden');
+        currentModalRecipeId = recipeId;
+
+        try {
+            const response = await fetch(`/api/recipes/${recipeId}/reviews`, { headers: { 'Authorization': `Bearer ${token}` } });
+            const reviews = await response.json();
+
+            reviewsContainer.innerHTML = '';
+            if (reviews.length === 0) {
+                reviewsContainer.innerHTML = '<p class="text-center text-gray-500">아직 작성된 리뷰가 없습니다.</p>';
+            } else {
+                reviews.forEach(review => {
+                    const rating = parseInt(review.rating);
+                    const starsHtml = '★'.repeat(rating) + '☆'.repeat(5 - rating);
+                    reviewsContainer.innerHTML += `
+                        <div class="p-4 bg-bg-soft-ivory rounded-lg border border-gray-200">
+                            <div class="flex justify-between items-center text-sm text-gray-600 mb-2">
+                                <span class="font-semibold text-primary-green">${review.user_username || '익명 사용자'}</span>
+                                <span>${new Date(review.created_at).toLocaleDateString()}</span>
+                            </div>
+                            <div class="text-xl font-bold text-yellow-500 mb-2">${starsHtml}</div>
+                            <p class="text-gray-800">${review.comment}</p>
+                        </div>
+                    `;
+                });
+            }
+        } catch (error) {
+            reviewsContainer.innerHTML = `<p class="text-center text-red-500">오류: ${error.message}</p>`;
+        }
+    };
+
+    async function loadRecipesAndRenderTable(keyword = '') {
+        const tableBody = document.getElementById('recipe-table-body');
+        const token = sessionStorage.getItem('userToken');
+
+        if (!token) {
+            alert('로그인이 필요합니다.');
+            window.location.href = '/';
+            return;
+        }
+
+        tableBody.innerHTML = `<tr><td colspan="3" class="p-4 text-center text-gray-500">불러오는 중...</td></tr>`;
+        const url = '/api/recipes' + (keyword ? '?keyword=' + encodeURIComponent(keyword) : '');
+
+        try {
+            const response = await fetch(url, { headers: { 'Authorization': `Bearer ${token}` } });
+            if (response.status === 401) {
+                alert('세션이 만료되었습니다.');
+                sessionStorage.removeItem('userToken');
+                window.location.href = '/';
+                return;
+            }
+            const recipes = await response.json();
+            const uniqueRecipes = {};
+
+            recipes.forEach(recipe => {
+                if (recipe.recipe_title && !uniqueRecipes[recipe.recipe_title]) {
+                    uniqueRecipes[recipe.recipe_title] = recipe;
+                }
+            });
+
+            ALL_RECIPES_ARRAY = Object.values(uniqueRecipes);
+            Object.keys(RECIPES_DATA).forEach(key => delete RECIPES_DATA[key]);
+            ALL_RECIPES_ARRAY.forEach(recipe => RECIPES_DATA[recipe.id] = recipe);
+
+            currentPageNum = 1;
+            renderTable(currentPageNum);
+            filterRecipeOptions('');
+
+        } catch (error) {
+            tableBody.innerHTML = `<tr><td colspan="3" class="p-4 text-center text-red-500">오류 발생</td></tr>`;
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const token = sessionStorage.getItem('userToken');
+        if (!token) {
+            window.location.href = '/';
+            return;
+        }
+
+        const openReviewWriteButton = document.getElementById('open-review-write');
+        const backToBoardButton = document.getElementById('back-to-board-button');
+        const recipeBoardSearchInput = document.getElementById('recipe-board-search-input');
+        const recipeSelector = document.getElementById('recipe-selector');
+        const recipeTableBody = document.getElementById('recipe-table-body');
+        const submitReviewButton = document.getElementById('submit-review');
+        const modal = document.getElementById('review-modal');
+        const closeModalButton = document.getElementById('close-modal-button');
+        const writeModalReviewButton = document.getElementById('modal-write-review-button');
+        const ratingStars = document.getElementById('rating-stars');
+        const recipeSearchInput = document.getElementById('recipe-search-input');
+
+        if (openReviewWriteButton) {
+            openReviewWriteButton.addEventListener('click', () => {
+                currentSelectedRating = 0;
+                if (ratingStars) ratingStars.querySelectorAll('span').forEach(s => s.style.color = '#d2d2d2');
+                if (recipeSearchInput) {
+                    recipeSearchInput.value = '';
+                    filterRecipeOptions('');
+                }
+                switchPage('page-review-write');
+            });
+        }
+
+        if (backToBoardButton) backToBoardButton.addEventListener('click', () => switchPage('page-recipe-board'));
+        if (closeModalButton) closeModalButton.addEventListener('click', () => modal.classList.add('hidden'));
+
+        if (recipeBoardSearchInput) {
+            recipeBoardSearchInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') loadRecipesAndRenderTable(e.target.value.trim());
+            });
+            document.querySelector('.fa-search').addEventListener('click', () => {
+                loadRecipesAndRenderTable(recipeBoardSearchInput.value.trim());
+            });
+        }
+
+        if (recipeSearchInput) {
+            recipeSearchInput.addEventListener('input', (e) => filterRecipeOptions(e.target.value));
+        }
+
+        if (recipeSelector) {
+            recipeSelector.addEventListener('change', (e) => {
+                const recipe = RECIPES_DATA[e.target.value];
+                if (recipe) {
+                    document.getElementById('recipe-number').textContent = `No. ${recipe.id}`;
+                    document.getElementById('recipe-title').textContent = recipe.recipe_title;
+                    document.getElementById('recipe-image').src = recipe.recipe_image_url || 'https://placehold.co/100x100/eeeeee/333?text=No+Image';
+                    document.getElementById('selected-recipe-info').classList.remove('hidden');
+                }
+            });
+        }
+
+        if (ratingStars) {
+            ratingStars.querySelectorAll('span').forEach(star => {
+                star.addEventListener('click', () => {
+                    const value = parseInt(star.dataset.value);
+                    currentSelectedRating = value;
+                    ratingStars.querySelectorAll('span').forEach(s => {
+                        s.style.color = parseInt(s.dataset.value) <= value ? '#ffc107' : '#d2d2d2';
+                    });
+                });
+            });
+        }
+
+        if (recipeTableBody) {
+            recipeTableBody.addEventListener('dblclick', (e) => {
+                const row = e.target.closest('.recipe-row');
+                if (row) showReviews(row.dataset.recipeId, row.dataset.recipeTitle);
+            });
+
+            recipeTableBody.addEventListener('click', async (e) => {
+                const starLabel = e.target.closest('.favorite-star-label');
+                if (starLabel) {
+                    e.stopPropagation();
+                    const recipeId = starLabel.dataset.recipeId;
+                    const isFavorited = starLabel.textContent.trim() === '★';
+                    const method = isFavorited ? 'DELETE' : 'POST';
+
+                    try {
+                        const res = await fetch(`/api/favorites/${recipeId}`, {
+                            method: method,
+                            headers: { 'Authorization': `Bearer ${token}` }
+                        });
+                        if (res.ok) {
+                            starLabel.textContent = isFavorited ? '☆' : '★';
+                            starLabel.classList.toggle('text-yellow-400');
+                            starLabel.classList.toggle('text-gray-300');
+                        } else {
+                            alert('요청 실패');
+                        }
+                    } catch (err) {
+                        console.error(err);
+                    }
+                }
+            });
+        }
+
+        if (submitReviewButton) {
+            submitReviewButton.addEventListener('click', async () => {
+                const recipeId = recipeSelector.value;
+                const comment = document.getElementById('review-text').value.trim();
+                if (!recipeId || !currentSelectedRating || !comment) {
+                    alert('모든 필드를 입력해주세요.');
+                    return;
+                }
+
+                try {
+                    const res = await fetch('/api/reviews', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                        body: JSON.stringify({ recipe_id: recipeId, rating: currentSelectedRating, comment })
+                    });
+                    if (res.ok) {
+                        alert('등록 완료!');
+                        switchPage('page-recipe-board');
+                        loadRecipesAndRenderTable();
+                    } else {
+                        alert('등록 실패');
+                    }
+                } catch (err) {
+                    console.error(err);
+                }
+            });
+        }
+
+        if (writeModalReviewButton) {
+            writeModalReviewButton.addEventListener('click', () => {
+                if (currentModalRecipeId) {
+                    modal.classList.add('hidden');
+                    switchPage('page-review-write');
+                    // Pre-select logic
+                    recipeSelector.value = currentModalRecipeId;
+                    recipeSelector.dispatchEvent(new Event('change'));
+                }
+            });
+        }
+
+        loadRecipesAndRenderTable();
+    });
+</script>
+{% endblock %}

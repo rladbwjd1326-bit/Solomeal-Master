@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>{% block title %}SoloMeal Master{% endblock %}</title>
+
+    <!-- External Libs -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Outlined" rel="stylesheet">
+
+    <!-- Google Fonts: Inter & Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <!-- Tailwind Config -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        display: ['Outfit', 'sans-serif'], // For Headings
+                    },
+                    colors: {
+                        'primary-green': '#10B981',        // Deep Emerald
+                        'primary-green-darker': '#059669', // Darker Emerald
+                        'bg-cool-gray': '#F8FAFC',         // Lightest Slate
+                        'glass-white': 'rgba(255, 255, 255, 0.70)',
+                        'glass-border': 'rgba(255, 255, 255, 0.4)',
+                        'soft-orange': '#FB923C',          // Fresh Orange
+                        'accent-yellow': '#FBBF24',
+                        'dark-text': '#1e293b',            // Slate 800
+                        'muted-text': '#64748b'            // Slate 500
+                    },
+                    boxShadow: {
+                        'glass': '0 8px 32px 0 rgba(31, 38, 135, 0.07)',
+                        'float': '0 10px 40px -10px rgba(0,0,0,0.1)'
+                    }
+                }
+            }
+        }
+    </script>
+    {% block head %}{% endblock %}
+</head>
+
+<body
+    class="bg-gray-100 text-dark-text min-h-screen py-0 md:py-8 flex justify-center selection:bg-primary-green selection:text-white">
+
+    <div
+        class="app-container relative w-full md:max-w-[480px] bg-bg-cool-gray h-[100dvh] md:min-h-[90vh] md:h-[90vh] md:rounded-[2.5rem] shadow-2xl overflow-hidden flex flex-col">
+
+        <!-- Glass Header -->
+        <header id="main-header"
+            class="flex justify-between items-center px-6 py-5 sticky top-0 z-30 glass backdrop-blur-md bg-white/60 transition-all duration-300">
+            <h1 class="text-xl font-display font-bold text-primary-green tracking-tight cursor-pointer"
+                onclick="window.location.href='/'">
+                SoloMeal<span class="text-dark-text font-black">.</span>
+            </h1>
+
+            <button id="menu-trigger"
+                class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-black/5 transition active:scale-95 text-dark-text">
+                <i class="fas fa-bars text-lg"></i>
+            </button>
+        </header>
+
+        <!-- Common Menu Popup -->
+        <div id="menu-popup"
+            class="absolute right-4 top-20 w-56 glass bg-white/90 backdrop-blur-xl rounded-2xl shadow-float border border-white/50 hidden z-40 transform origin-top-right transition-all duration-200">
+            <nav class="flex flex-col p-2 space-y-1">
+                <button onclick="window.location.href='/'"
+                    class="w-full text-left px-4 py-3 text-sm font-medium text-dark-text hover:bg-primary-green/10 hover:text-primary-green rounded-xl transition">
+                    <i class="fas fa-box mr-3 opacity-70"></i> 나의 냉장고
+                </button>
+                <button onclick="window.location.href='/recipe'"
+                    class="w-full text-left px-4 py-3 text-sm font-medium text-dark-text hover:bg-primary-green/10 hover:text-primary-green rounded-xl transition">
+                    <i class="fas fa-utensils mr-3 opacity-70"></i> 레시피 게시판
+                </button>
+                <button onclick="window.location.href='/weather_recipes'"
+                    class="w-full text-left px-4 py-3 text-sm font-medium text-dark-text hover:bg-primary-green/10 hover:text-primary-green rounded-xl transition">
+                    <i class="fas fa-cloud-sun mr-3 opacity-70"></i> 날씨 추천
+                </button>
+                <button onclick="window.location.href='/mypage'"
+                    class="w-full text-left px-4 py-3 text-sm font-medium text-dark-text hover:bg-primary-green/10 hover:text-primary-green rounded-xl transition border-t border-gray-100 mt-1 pt-3">
+                    <i class="fas fa-user-circle mr-3 opacity-70"></i> 마이페이지
+                </button>
+                <button id="global-logout-btn"
+                    class="w-full text-left px-4 py-3 text-sm font-medium text-red-500 hover:bg-red-50 rounded-xl transition">
+                    <i class="fas fa-sign-out-alt mr-3 opacity-70"></i> 로그아웃
+                </button>
+            </nav>
+        </div>
+
+        <!-- Main Content -->
+        <main class="flex-1 overflow-y-auto overflow-x-hidden p-6 pb-28 custom-scrollbar" id="main-content">
+            {% block content %}{% endblock %}
+        </main>
+
+        <!-- Global Modals (Moved from refrigerator.html) -->
+
+        <!-- Add Selection Modal (New) -->
+        <div id="add-selection-modal" class="modal">
+            <div class="modal-content relative">
+                <button onclick="closeModal('add-selection-modal')"
+                    class="absolute top-5 right-5 text-gray-400 hover:text-gray-600 w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-100 transition">
+                    <i class="fas fa-times"></i>
+                </button>
+                <h3 class="text-xl font-bold mb-6 text-center">재료 추가 방식 선택</h3>
+
+                <div class="space-y-4">
+                    <!-- AI Scan Button -->
+                    <button onclick="closeModal('add-selection-modal'); openModal('ai-scan-modal');"
+                        class="w-full flex items-center p-5 bg-indigo-50 rounded-2xl border border-indigo-100 hover:bg-indigo-100 transition group text-left relative overflow-hidden">
+                        <div class="absolute top-0 right-0 p-2 opacity-10">
+                            <i class="fas fa-magic text-6xl text-indigo-500 transform rotate-12"></i>
+                        </div>
+                        <div
+                            class="w-12 h-12 rounded-full bg-white text-indigo-500 flex items-center justify-center mr-4 shadow-sm group-hover:scale-110 transition z-10">
+                            <i class="fas fa-robot text-xl"></i>
+                        </div>
+                        <div class="z-10">
+                            <p class="font-bold text-lg text-gray-800">AI 스마트 스캔 <span
+                                    class="text-xs bg-indigo-500 text-white px-2 py-0.5 rounded-full ml-1">NEW</span>
+                            </p>
+                            <p class="text-xs text-gray-500">사진/영수증을 찍으면 AI가 자동으로 등록해요!</p>
+                        </div>
+                    </button>
+
+                    <button onclick="closeModal('add-selection-modal'); openModal('barcode-modal');"
+                        class="w-full flex items-center p-5 bg-green-50 rounded-2xl border border-green-100 hover:bg-green-100 transition group text-left">
+                        <div
+                            class="w-12 h-12 rounded-full bg-white text-primary-green flex items-center justify-center mr-4 shadow-sm group-hover:scale-110 transition">
+                            <i class="fas fa-barcode text-xl"></i>
+                        </div>
+                        <div>
+                            <p class="font-bold text-lg text-gray-800">바코드 스캔</p>
+                            <p class="text-xs text-gray-500">카메라로 바코드를 찍어 간편하게 등록</p>
+                        </div>
+                    </button>
+
+
+                </div>
+            </div>
+        </div>
+
+        <!-- AI Scan Modal -->
+        <div id="ai-scan-modal" class="modal">
+            <div class="modal-content relative">
+                <button onclick="closeModal('ai-scan-modal')"
+                    class="absolute top-5 right-5 text-gray-400 hover:text-gray-600 w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-100 transition">
+                    <i class="fas fa-times"></i>
+                </button>
+                <h3 class="text-xl font-bold mb-6 text-center">AI 스마트 분석</h3>
+
+                <div class="bg-indigo-50 rounded-2xl p-6 mb-6 text-center">
+                    <p class="text-sm text-indigo-800 font-medium mb-2">💡 어떤 것을 분석할까요?</p>
+                    <div class="flex justify-center space-x-4">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="ai-mode" value="fridge" class="peer hidden" checked>
+                            <div
+                                class="px-4 py-2 bg-white rounded-lg border border-indigo-100 text-indigo-400 peer-checked:bg-indigo-500 peer-checked:text-white transition shadow-sm text-sm font-bold opacity-70 peer-checked:opacity-100">
+                                🥦 식재료 사진
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="ai-mode" value="receipt" class="peer hidden">
+                            <div
+                                class="px-4 py-2 bg-white rounded-lg border border-indigo-100 text-indigo-400 peer-checked:bg-indigo-500 peer-checked:text-white transition shadow-sm text-sm font-bold opacity-70 peer-checked:opacity-100">
+                                🧾 영수증
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <div
+                    class="bg-gray-50 rounded-2xl p-8 mb-6 text-center border-2 border-dashed border-gray-200 hover:border-indigo-500 hover:bg-indigo-50/10 transition cursor-pointer group relative">
+                    <input type="file" id="ai-input" accept="image/*" class="hidden" onchange="handleAIUpload(this)">
+                    <label for="ai-input"
+                        class="cursor-pointer flex flex-col items-center justify-center relative z-10">
+                        <div
+                            class="w-16 h-16 rounded-full bg-white shadow-sm flex items-center justify-center mb-4 group-hover:scale-110 transition text-indigo-500">
+                            <i class="fas fa-magic text-3xl"></i>
+                        </div>
+                        <div id="ai-loading-text" class="hidden">
+                            <p class="text-indigo-600 font-bold animate-pulse">AI가 열심히 분석 중입니다...</p>
+                            <p class="text-xs text-gray-400 mt-1">최대 10초 정도 소요될 수 있어요</p>
+                        </div>
+                        <div id="ai-default-text">
+                            <p class="text-gray-600 font-bold">사진을 올려주세요</p>
+                            <p class="text-gray-400 text-xs mt-1">내부를 촬영하거나 영수증을 찍어주세요</p>
+                        </div>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <!-- AI Batch Confirmation Modal -->
+        <div id="ai-batch-modal" class="modal">
+            <div class="modal-content relative w-[90%] max-w-md max-h-[85vh] flex flex-col !p-5 md:!p-8">
+                <div class="flex justify-between items-center mb-4 flex-none">
+                    <h3 class="text-xl font-bold flex items-center gap-2">
+                        <i class="fas fa-check-circle text-primary-green"></i> 분석 결과 확인
+                    </h3>
+                    <button onclick="closeModal('ai-batch-modal')"
+                        class="text-gray-400 hover:text-gray-600 w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-100 transition">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+
+                <div class="bg-blue-50 p-4 rounded-xl mb-4 text-xs text-blue-800 flex-none leading-relaxed">
+                    <i class="fas fa-info-circle mr-1"></i> <b>AI가 찾은 식재료입니다.</b><br>
+                    정확하지 않은 정보가 있다면 수정 후 저장해주세요.
+                </div>
+
+                <div id="ai-result-list" class="space-y-3 overflow-y-auto custom-scrollbar flex-1 pr-1 pb-2">
+                    <!-- Javascript will populate this with templates -->
+                </div>
+
+                <div class="mt-4 pt-4 border-t border-gray-100 flex-none">
+                    <button onclick="confirmBatchItems()"
+                        class="w-full py-4 bg-primary-green text-white font-bold rounded-xl hover:bg-primary-green-darker shadow-lg shadow-primary-green/20 transition transform active:scale-[0.98]">
+                        <span id="ai-confirm-count">0</span>개 항목 냉장고에 저장
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Barcode Scan Modal -->
+        <div id="barcode-modal" class="modal">
+            <div class="modal-content relative">
+                <button onclick="closeModal('barcode-modal')"
+                    class="absolute top-5 right-5 text-gray-400 hover:text-gray-600 w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-100 transition">
+                    <i class="fas fa-times"></i>
+                </button>
+                <h3 class="text-xl font-bold mb-6 text-center">바코드 인식</h3>
+                <div
+                    class="bg-gray-50 rounded-2xl p-8 mb-6 text-center border-2 border-dashed border-gray-200 hover:border-primary-green hover:bg-green-50/30 transition cursor-pointer group">
+                    <input type="file" id="barcode-input" accept="image/*" class="hidden"
+                        onchange="handleBarcodeUpload(this)">
+                    <label for="barcode-input" class="cursor-pointer flex flex-col items-center justify-center">
+                        <div
+                            class="w-16 h-16 rounded-full bg-white shadow-sm flex items-center justify-center mb-4 group-hover:scale-110 transition">
+                            <i class="fas fa-camera text-3xl text-primary-green"></i>
+                        </div>
+                        <p class="text-gray-600 font-bold">사진 촬영 또는 업로드</p>
+                        <p class="text-gray-400 text-xs mt-1">바코드가 잘 보이게 찍어주세요</p>
+                    </label>
+                </div>
+                <div id="barcode-result" class="hidden text-center fade-in">
+                    <p class="text-primary-green font-bold mb-2 flex items-center justify-center gap-2"><i
+                            class="fas fa-check-circle"></i> 인식 성공!</p>
+                    <p id="barcode-plu"
+                        class="text-xl font-mono bg-gray-100 p-3 rounded-xl mb-5 tracking-widest text-gray-700">
+                        880123456789</p>
+                    <button onclick="proceedToRegisterWithBarcode()"
+                        class="w-full py-3.5 bg-primary-green text-white font-bold rounded-xl hover:bg-primary-green-darker shadow-lg shadow-primary-green/20">이
+                        재료 등록하기</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Manual Register Modal -->
+        <div id="manual-modal" class="modal">
+            <div class="modal-content relative">
+                <button onclick="closeModal('manual-modal')"
+                    class="absolute top-5 right-5 text-gray-400 hover:text-gray-600 w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-100 transition">
+                    <i class="fas fa-times"></i>
+                </button>
+                <h3 class="text-xl font-bold mb-6 text-center">재료 정보 입력</h3>
+                <form onsubmit="handleInventoryRegister(event)" class="space-y-4">
+                    <input type="hidden" id="inv-plu" value="">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 mb-1.5 ml-1">상품명</label>
+                        <input type="text" id="inv-name"
+                            class="w-full p-3.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary-green focus:border-transparent transition"
+                            required placeholder="예: 우유, 두부">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 mb-1.5 ml-1">대분류</label>
+                            <input type="text" id="inv-major"
+                                class="w-full p-3.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary-green focus:border-transparent transition"
+                                placeholder="예: 식품">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 mb-1.5 ml-1">중분류</label>
+                            <input type="text" id="inv-minor"
+                                class="w-full p-3.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary-green focus:border-transparent transition"
+                                placeholder="예: 유제품">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 mb-1.5 ml-1">유통기한</label>
+                        <input type="date" id="inv-date"
+                            class="w-full p-3.5 bg-gray-50 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary-green focus:border-transparent transition text-gray-700 font-medium"
+                            required>
+                    </div>
+                    <button type="submit"
+                        class="w-full py-4 bg-black text-white font-bold rounded-xl hover:bg-gray-800 mt-2 shadow-lg shadow-gray-200 transition active:scale-[0.98]">냉장고에
+                        넣기</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Recipe Search Modal -->
+        <div id="recipe-search-modal" class="modal">
+            <div class="modal-content relative max-w-md w-full">
+                <button onclick="closeModal('recipe-search-modal')"
+                    class="absolute top-5 right-5 text-gray-400 hover:text-gray-600 w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-100 transition">
+                    <i class="fas fa-times"></i>
+                </button>
+                <h3 class="text-xl font-bold mb-5 text-center">추천 레시피</h3>
+                <div id="recipe-search-list" class="space-y-3 max-h-[60vh] overflow-y-auto px-1 custom-scrollbar"></div>
+                <button onclick="window.location.href='/recipe'"
+                    class="w-full mt-6 py-3.5 bg-gray-100 text-gray-600 font-bold rounded-xl hover:bg-gray-200 transition">전체
+                    레시피판 구경하기</button>
+            </div>
+        </div>
+
+        <!-- Gradient Fade Mask for Bottom Nav -->
+        <div
+            class="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-bg-cool-gray via-bg-cool-gray/80 to-transparent z-20 pointer-events-none">
+        </div>
+
+        <!-- Floating Bottom Navigation Dock -->
+        <div class="absolute bottom-5 left-0 right-0 z-30 flex justify-center pointer-events-none">
+            <footer id="bottom-nav"
+                class="glass bg-white/90 backdrop-blur-xl shadow-glass border border-white/40 rounded-full px-6 py-3 flex items-center justify-between pointer-events-auto gap-6 hover:scale-[1.02] transition-transform duration-300">
+
+                <!-- 1. Refrigerator (Home) -->
+                <button onclick="window.location.href='/'"
+                    class="flex flex-col items-center justify-center w-10 h-10 rounded-full transition-all duration-300 relative group
+                    {% if request.path == '/' %}text-primary-green bg-green-50/50{% else %}text-gray-400 hover:text-gray-600 hover:bg-gray-50{% endif %}">
+                    <i class="fas fa-box text-lg mb-0.5 transition-transform group-active:scale-90"></i>
+                </button>
+
+                <!-- 2. Recipe Board -->
+                <button onclick="window.location.href='/recipe'"
+                    class="flex flex-col items-center justify-center w-10 h-10 rounded-full transition-all duration-300 relative group
+                    {% if request.path == '/recipe' %}text-primary-green bg-green-50/50{% else %}text-gray-400 hover:text-gray-600 hover:bg-gray-50{% endif %}">
+                    <i class="fas fa-utensils text-lg mb-0.5 transition-transform group-active:scale-90"></i>
+                </button>
+
+                <!-- 3. Add Inventory (Plus Button) -->
+                <div class="relative group">
+                    <button onclick="openModal('add-selection-modal')"
+                        class="w-12 h-12 bg-primary-green text-white rounded-full shadow-lg shadow-primary-green/40 flex items-center justify-center text-xl hover:bg-primary-green-darker hover:scale-110 active:scale-95 transition transform -mt-6 border-4 border-bg-cool-gray">
+                        <i class="fas fa-plus"></i>
+                    </button>
+                    <!-- Tooltip or Mini Menu could go here, for now just opens Barcode Modal or triggers choice. 
+                         Let's default to Barcode Modal for quick action or Manual? 
+                         Let's make it open Manual Modal if user holds? No. 
+                         Let's make it open a small choice menu? 
+                         User said '+ button to bottom nav'. Typically this adds item. 
+                         Let's make it open 'barcode-modal' by default as a smart fridge. 
+                         Actually, let's open a choice modal? 
+                         Or we can reimplement the small menu above the button?
+                         Let's just open the Barcode modal for now, as it has a clean "Manual" fallback? 
+                         Actually, the manual modal is separate. 
+                         Let's change the onclick to open a 'Selection Modal' or just 'barcode-modal' and add a link to manual there?
+                         Wait, the Barcode modal has no link to manual. 
+                         Let's stick to opening 'barcode-modal' as primary, and I'll add a 'Manual Input' button inside Barcode Modal later if needed. 
+                         OR, let's use the 'manual-modal' as default? No, barcode is cooler.
+                         Let's just make it open 'manual-modal' for safety? No.
+                         Okay, let's bring back the FAB menu logic but centered?
+                         Let's just make it open 'manual-modal' for now as it's more reliable.
+                         Actually, the FAB menu was: Barcode / Manual.
+                         I will make the button open 'manual-modal' simply. Or 'barcode-modal'.
+                         Let's go with 'barcode-modal' as it is 'Smart'.
+                    -->
+                </div>
+
+                <!-- 4. Weather -->
+                <button onclick="window.location.href='/weather_recipes'"
+                    class="flex flex-col items-center justify-center w-10 h-10 rounded-full transition-all duration-300 relative group
+                    {% if request.path == '/weather_recipes' %}text-primary-green bg-green-50/50{% else %}text-gray-400 hover:text-gray-600 hover:bg-gray-50{% endif %}">
+                    <i class="fas fa-cloud-sun text-lg mb-0.5 transition-transform group-active:scale-90"></i>
+                </button>
+
+                <!-- 5. MyPage -->
+                <button onclick="window.location.href='/mypage'"
+                    class="flex flex-col items-center justify-center w-10 h-10 rounded-full transition-all duration-300 relative group
+                    {% if request.path == '/mypage' %}text-primary-green bg-green-50/50{% else %}text-gray-400 hover:text-gray-600 hover:bg-gray-50{% endif %}">
+                    <i class="fas fa-user text-lg mb-0.5 transition-transform group-active:scale-90"></i>
+                </button>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Common Scripts -->
+    <script>
+        // Global Logout Helper
+        document.getElementById('global-logout-btn')?.addEventListener('click', () => {
+            if (confirm('로그아웃 하시겠습니까?')) {
+                sessionStorage.removeItem('userToken');
+                window.location.href = '/';
+            }
+        });
+
+        // Menu Toggle
+        const menuTrigger = document.getElementById('menu-trigger');
+        const menuPopup = document.getElementById('menu-popup');
+        if (menuTrigger && menuPopup) {
+            menuTrigger.addEventListener('click', (e) => {
+                e.stopPropagation();
+                menuPopup.classList.toggle('hidden');
+            });
+            document.addEventListener('click', (e) => {
+                if (!menuPopup.contains(e.target) && !menuTrigger.contains(e.target)) {
+                    menuPopup.classList.add('hidden');
+                }
+            });
+        }
+    </script>
+    <script src="{{ url_for('static', filename='js/global.js') }}?v={{ range(1, 10000) | random }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+
+</html>
